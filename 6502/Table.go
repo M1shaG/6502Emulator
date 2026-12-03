@@ -15,7 +15,7 @@ type Instruction struct {
 // opcodeTable. Big, ugly, but it makes emulating the 6502 quite simple.
 var opcodeTable = [256]Instruction{
 	// 0x00-0x0F
-	{"BRK", (*CPU).BRK, (*CPU).IMM, false, 7}, {"ORA", (*CPU).ORA, (*CPU).IZX, false, 6}, {"???", (*CPU).XXX, (*CPU).IMP, true, 2}, {"???", (*CPU).XXX, (*CPU).IMP, true, 8},
+	{"BRK", (*CPU).BRK, (*CPU).IMP, false, 7}, {"ORA", (*CPU).ORA, (*CPU).IZX, false, 6}, {"???", (*CPU).XXX, (*CPU).IMP, true, 2}, {"???", (*CPU).XXX, (*CPU).IMP, true, 8},
 	{"???", (*CPU).NOP, (*CPU).IMP, true, 3}, {"ORA", (*CPU).ORA, (*CPU).ZP0, false, 3}, {"ASL", (*CPU).ASL, (*CPU).ZP0, false, 5}, {"???", (*CPU).XXX, (*CPU).IMP, true, 5},
 	{"PHP", (*CPU).PHP, (*CPU).IMP, true, 3}, {"ORA", (*CPU).ORA, (*CPU).IMM, false, 2}, {"ASL", (*CPU).ASL, (*CPU).IMP, true, 2}, {"???", (*CPU).XXX, (*CPU).IMP, true, 2},
 	{"???", (*CPU).NOP, (*CPU).IMP, true, 4}, {"ORA", (*CPU).ORA, (*CPU).ABS, false, 4}, {"ASL", (*CPU).ASL, (*CPU).ABS, false, 6}, {"???", (*CPU).XXX, (*CPU).IMP, true, 6},

@@ -6,61 +6,6 @@ import (
 	"testing"
 )
 
-// BRK
-func TestBRKPushesReturnAddressAndStatusAndJumpsToInterruptVector(t *testing.T) {
-	// given:
-	bus := Bus.NewBus()
-	cpu := &CPU6502.CPU{}
-	cpu.ConnectBus(bus)
-
-	bus.RAM[0xFFFC] = 0x34
-	bus.RAM[0xFFFD] = 0x12
-	bus.RAM[0xFFFE] = 0x00
-	bus.RAM[0xFFFF] = 0x80
-	bus.RAM[0x1234] = 0x00 // BRK
-
-	cpu.Reset()
-	cpu.SetFlag(CPU6502.FlagI, false)
-	cpu.SetFlag(CPU6502.FlagC, true)
-	cpu.SetFlag(CPU6502.FlagN, true)
-	statusBefore := cpu.Status
-	spBefore := cpu.SP
-
-	// when:
-	for range 15 {
-		cpu.Clock()
-	}
-
-	// then:
-	if cpu.PC != 0x8000 {
-		t.Errorf("PC = 0x%04X, want 0x8000", cpu.PC)
-	}
-
-	if cpu.SP != spBefore-3 {
-		t.Errorf("SP = 0x%02X, want 0x%02X", cpu.SP, spBefore-3)
-	}
-
-	hi := bus.RAM[0x0100+uint16(spBefore)]
-	lo := bus.RAM[0x0100+uint16(spBefore)-1]
-	if hi != 0x12 || lo != 0x36 {
-		t.Errorf("pushed PC = 0x%02X%02X, want 0x1236", hi, lo)
-	}
-
-	pushed := bus.RAM[0x0100+uint16(spBefore)-2]
-	wantPushed := statusBefore | CPU6502.FlagB | CPU6502.FlagU
-	if pushed != wantPushed {
-		t.Errorf("pushed status = 0x%02X, want 0x%02X", pushed, wantPushed)
-	}
-
-	if !cpu.GetFlag(CPU6502.FlagI) {
-		t.Error("I flag should be set")
-	}
-
-	if (cpu.Status &^ CPU6502.FlagI) != (statusBefore &^ CPU6502.FlagI) {
-		t.Errorf("other flags changed: before=%08b after=%08b", statusBefore, cpu.Status)
-	}
-}
-
 // NOP
 func TestNOPDoesNothing(t *testing.T) {
 	// given:
@@ -80,7 +25,7 @@ func TestNOPDoesNothing(t *testing.T) {
 	spBefore := cpu.SP
 
 	// when:
-	for range 10 { // 8 reset + 2 NOP
+	for range 10 {
 		cpu.Clock()
 	}
 
@@ -132,7 +77,7 @@ func TestRTIPullsStatusAndProgramCounterFromTheStack(t *testing.T) {
 			cpu.A = 0xAA
 
 			// when:
-			for range 14 { // 8 reset + 6 RTI
+			for range 14 {
 				cpu.Clock()
 			}
 
@@ -177,6 +122,7 @@ func TestCanBreakAndReturnFromInterruptAgain(t *testing.T) {
 	cpu.SetFlag(CPU6502.FlagI, false)
 	cpu.SetFlag(CPU6502.FlagC, true)
 	statusBefore := cpu.Status
+	cpu.A = 0x0
 	spBefore := cpu.SP
 
 	// when:

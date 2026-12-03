@@ -54,6 +54,13 @@ const (
 	FlagN                  // 10000000
 )
 
+func (c *CPU) Step() {
+	c.Clock() // cycles == 0: выполняет инструкцию
+	for c.cycles > 0 {
+		c.Clock()
+	}
+}
+
 // Bit manipulation functions
 // Logical and with CPU.Status AND FlagX gives answer if flag active
 func (c *CPU) GetFlag(f byte) bool {
@@ -466,7 +473,7 @@ func (c *CPU) PHP() byte {
 // Flags Out: N, Z
 func (c *CPU) PLA() byte {
 	c.SP++
-	c.Read(0x0100 + Bus.Word(c.SP))
+	c.A = c.Read(0x0100 + Bus.Word(c.SP))
 	c.SetFlag(FlagZ, c.A == 0x00)
 	c.SetFlag(FlagN, c.A&0x80 != 0)
 	return 0
@@ -562,7 +569,7 @@ func (c *CPU) SBC() byte {
 	}
 	c.SetFlag(FlagC, c.temp&0xFF00 != 0)
 	c.SetFlag(FlagZ, (c.temp&0x00FF) == 0)
-	c.SetFlag(FlagV, (c.temp^Bus.Word(c.A))&(c.temp&value) != 0)
+	c.SetFlag(FlagV, (c.temp^Bus.Word(c.A))&(c.temp^value)&0x0080 != 0)
 	c.SetFlag(FlagN, c.temp&0x0080 != 0)
 	c.A = byte(c.temp & 0x00FF)
 	return 1
@@ -960,22 +967,22 @@ func (c *CPU) SEI() byte {
 
 // Instruction: Break
 // Function: Program Sourced Interrupt
+// Instruction: Break
+// Function: Push PC+2 and status (B,U set), set I, PC = vector at 0xFFFE
 func (c *CPU) BRK() byte {
 	c.PC++
 
+	c.Write(0x0100+Bus.Word(c.SP), byte(c.PC>>8))
+	c.SP--
+	c.Write(0x0100+Bus.Word(c.SP), byte(c.PC&0x00FF))
+	c.SP--
+
+	c.Write(0x0100+Bus.Word(c.SP), c.Status|FlagB|FlagU)
+	c.SP--
+
 	c.SetFlag(FlagI, true)
-	c.Write(0x0100+Bus.Word(c.SP), byte(Bus.Word(c.PC)>>8))
-	c.SP--
-	c.Write(0x0100+Bus.Word(c.SP), byte(Bus.Word(c.PC)))
-	c.SP--
 
-	c.SetFlag(FlagB, true)
-	c.Write(0x0100+Bus.Word(c.SP), c.Status)
-	c.SP--
-	c.SetFlag(FlagB, false)
-
-	c.PC = Bus.Word(Bus.Word(c.Read(0xFFFE)) | Bus.Word(c.Read(0xFFFF))<<8)
-
+	c.PC = Bus.Word(c.Read(0xFFFE)) | Bus.Word(c.Read(0xFFFF))<<8
 	return 0
 }
 
@@ -997,17 +1004,17 @@ func (c *CPU) NOP() byte {
 }
 
 // Instruction: Return from Interrupt
-// Function: Pulls the processor flags from the stack
+// Function: Pull Status, pull PC (no +1)
 func (c *CPU) RTI() byte {
 	c.SP++
-	c.Status = c.Read(0x0100 + Bus.Word(c.SP))
-	c.Status &= FlagB
-	c.Status &= FlagU
+	c.Status = (c.Read(0x0100+Bus.Word(c.SP)) &^ FlagB) | FlagU
 
 	c.SP++
-	c.PC = Bus.Word(c.Read(0x0100 + Bus.Word(c.SP)))
+	lo := Bus.Word(c.Read(0x0100 + Bus.Word(c.SP)))
 	c.SP++
-	c.PC |= Bus.Word(c.Read(0x0100 + Bus.Word(c.SP)<<8))
+	hi := Bus.Word(c.Read(0x0100 + Bus.Word(c.SP)))
+
+	c.PC = hi<<8 | lo
 	return 0
 }
 

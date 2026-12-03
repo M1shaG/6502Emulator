@@ -204,7 +204,7 @@ func TestPLACanPullAValueFromTheStackIntoTheARegsiter(t *testing.T) {
 	}
 
 	// then:
-	if cpu.A != 0x00 {
+	if cpu.A != 0x42 {
 		t.Errorf("cpu.A = %#02X, want 0x00", cpu.A)
 	}
 

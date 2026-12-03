@@ -511,7 +511,7 @@ func TestDECAbsoluteXCanDecrementMemoryValue(t *testing.T) {
 		wantZ, wantN bool
 	}{
 		{"NonZeroNonNegativeValue", 0x08, false, false},
-		{"ZeroValue", 0xFF, true, false},
+		{"ZeroValue", 0x01, true, false},
 		{"NegativeValue", 0xA9, false, true},
 	}
 
@@ -568,7 +568,7 @@ func TestDEXCanDecreaseXRegister(t *testing.T) {
 		wantZ, wantN bool
 	}{
 		{"NonZeroNonNegativeValue", 0x08, false, false},
-		{"ZeroValue", 0xFF, true, false},
+		{"ZeroValue", 0x01, true, false},
 		{"NegativeValue", 0xA9, false, true},
 	}
 
@@ -621,7 +621,7 @@ func TestDEYCanDecreaseYRegister(t *testing.T) {
 		wantZ, wantN bool
 	}{
 		{"NonZeroNonNegativeValue", 0x08, false, false},
-		{"ZeroValue", 0xFF, true, false},
+		{"ZeroValue", 0x01, true, false},
 		{"NegativeValue", 0xA9, false, true},
 	}
 
@@ -648,7 +648,7 @@ func TestDEYCanDecreaseYRegister(t *testing.T) {
 			}
 
 			// then:
-			tc.val++
+			tc.val--
 			if cpu.Y != tc.val {
 				t.Errorf("cpu.Y = 0x%02X, want 0x%02X", cpu.Y, tc.val)
 			}
